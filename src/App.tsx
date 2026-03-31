@@ -2,24 +2,33 @@ import { useState, useCallback, useRef } from 'react';
 import { Gallery } from './components/Gallery';
 import { useAudio } from './hooks/useAudio';
 
-/**
- * Top-level app. Shows an "Enter the Museum" gate on first load
- * to satisfy browser autoplay policy (AudioContext needs a user gesture).
- * After click, creates AudioContext and renders the gallery.
- */
 export default function App() {
   const [audioContext, setAudioContext] = useState<AudioContext | null>(null);
   const [entered, setEntered] = useState(false);
   const audioContextRef = useRef<AudioContext | null>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const dodgeCountRef = useRef(0);
 
   const { setVolume, toggleMute, isMuted } = useAudio(audioContext);
 
   const handleEnter = useCallback(() => {
-    // Create AudioContext on user gesture
     const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
     audioContextRef.current = ctx;
     setAudioContext(ctx);
     setEntered(true);
+  }, []);
+
+  // Button dodges the cursor a few times before letting you click
+  const handleMouseEnter = useCallback(() => {
+    if (dodgeCountRef.current < 3) {
+      dodgeCountRef.current++;
+      const btn = buttonRef.current;
+      if (!btn) return;
+      const x = (Math.random() - 0.5) * 400;
+      const y = (Math.random() - 0.5) * 300;
+      btn.style.transform = `translate(${x}px, ${y}px)`;
+      btn.style.transition = 'transform 0.15s ease-out';
+    }
   }, []);
 
   if (!entered) {
@@ -31,8 +40,9 @@ export default function App() {
         <h1
           className="text-5xl font-bold mb-4 text-center"
           style={{
-            fontFamily: "'Playfair Display', serif",
-            color: 'var(--museum-text)',
+            fontFamily: "'Bungee Shade', cursive",
+            color: 'var(--museum-accent)',
+            textShadow: '3px 3px 0 #FF6600, 6px 6px 0 #FFFF00',
           }}
         >
           The Museum of Auditory Suffering
@@ -40,7 +50,7 @@ export default function App() {
         <p
           className="text-lg mb-8 text-center max-w-md"
           style={{
-            fontFamily: "'DM Sans', sans-serif",
+            fontFamily: "'Comic Neue', cursive",
             color: 'var(--museum-text-muted)',
           }}
         >
@@ -48,20 +58,30 @@ export default function App() {
           <br />
           Audio will play. You have been warned.
         </p>
-        <button
-          onClick={handleEnter}
-          className="px-8 py-3 text-lg font-semibold transition-all duration-200 hover:scale-105"
-          style={{
-            fontFamily: "'Playfair Display', serif",
-            backgroundColor: 'var(--museum-text)',
-            color: 'var(--museum-bg)',
-            border: 'none',
-            cursor: 'pointer',
-            borderRadius: '2px',
-          }}
-        >
-          Enter the Museum
-        </button>
+        <div style={{ position: 'relative', width: '300px', height: '100px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <button
+            ref={buttonRef}
+            onClick={handleEnter}
+            onMouseEnter={handleMouseEnter}
+            className="px-8 py-3 text-lg font-semibold transition-all duration-200"
+            style={{
+              fontFamily: "'Comic Neue', cursive",
+              backgroundColor: 'var(--museum-accent)',
+              color: '#FFFF00',
+              border: '3px dashed #FF6600',
+              cursor: 'pointer',
+              borderRadius: '0',
+              boxShadow: '4px 4px 0 #000',
+            }}
+          >
+            Enter the Museum
+          </button>
+        </div>
+        {dodgeCountRef.current > 0 && dodgeCountRef.current < 3 && (
+          <p className="text-sm mt-4" style={{ color: 'var(--museum-text-muted)' }}>
+            Having trouble? Try harder.
+          </p>
+        )}
       </div>
     );
   }
