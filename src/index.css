@@ -1,0 +1,65 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Museum frame */
+  --museum-bg: #FAFAF8;
+  --museum-card: #FFFFFF;
+  --museum-border: #E8E5E0;
+  --museum-text: #1A1A1A;
+  --museum-text-muted: #6B6560;
+  --museum-accent: #8B0000;
+  --museum-gold: #B8860B;
+
+  /* Audio bar */
+  --bar-bg: #1A1A1A;
+  --bar-text: #FAFAF8;
+  --bar-accent: #4ADE80;
+  --bar-mute: #EF4444;
+}
+
+body {
+  margin: 0;
+  background-color: var(--museum-bg);
+  font-family: 'DM Sans', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Staggered entrance animation for gallery cards */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  opacity: 0;
+  animation: fadeInUp 0.5s ease-out forwards;
+}
+
+/* Scrollbar styling — keep it subtle, museum-like */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--museum-bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--museum-border);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--museum-text-muted);
+}
