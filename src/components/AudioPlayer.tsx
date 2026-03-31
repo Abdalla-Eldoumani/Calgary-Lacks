@@ -18,47 +18,55 @@ export function AudioPlayer({
         height: '3.5rem',
         backgroundColor: 'var(--bar-bg)',
         color: 'var(--bar-text)',
-        fontFamily: "'DM Sans', sans-serif",
+        fontFamily: "'Comic Neue', cursive",
+        borderTop: '3px solid #FF00FF',
       }}
     >
-      {/* Music note icon */}
-      <span className="text-sm opacity-60">♪</span>
+      <span className="text-sm" style={{ animation: 'subtle-drift 0.5s ease-in-out infinite' }}>🔊</span>
 
-      {/* Active slider label */}
       <span className="text-sm whitespace-nowrap">
         Now suffering:{' '}
-        <span className="font-semibold">{activeSliderTitle}</span>
+        <span className="font-bold" style={{ color: '#00FF00' }}>{activeSliderTitle}</span>
       </span>
 
-      {/* Volume bar */}
-      <div className="flex-1 h-2 rounded-full overflow-hidden bg-white/10 max-w-md">
+      <div className="flex-1 h-3 overflow-hidden max-w-md"
+        style={{
+          border: '2px solid #00FF00',
+          background: '#000',
+        }}
+      >
         <div
-          className="h-full transition-all duration-100 rounded-full"
+          className="h-full transition-all duration-100"
           style={{
             width: `${isMuted ? 0 : volume}%`,
-            backgroundColor: isMuted ? 'var(--bar-mute)' : 'var(--bar-accent)',
+            background: isMuted
+              ? '#FF0000'
+              : 'repeating-linear-gradient(90deg, #00FF00 0px, #00FF00 8px, #003300 8px, #003300 16px)',
           }}
         />
       </div>
 
-      {/* Volume percentage */}
-      <span className="font-mono text-sm tabular-nums w-10 text-right">
-        {isMuted ? '—' : `${volume}%`}
+      <span className="font-mono text-sm tabular-nums w-10 text-right font-bold"
+        style={{ color: '#FFFF00' }}
+      >
+        {isMuted ? '---' : `${volume}%`}
       </span>
 
-      {/* Mute button */}
       <button
         onClick={(e) => {
           e.stopPropagation();
           onToggleMute();
         }}
-        className="text-sm px-3 py-1 rounded transition-colors"
+        className="text-sm px-3 py-1 font-bold transition-colors"
         style={{
-          backgroundColor: isMuted ? 'var(--bar-mute)' : 'transparent',
-          border: `1px solid ${isMuted ? 'var(--bar-mute)' : 'rgba(255,255,255,0.2)'}`,
+          backgroundColor: isMuted ? '#FF0000' : '#00FF00',
+          color: '#000',
+          border: '2px solid #FFFF00',
+          cursor: 'pointer',
+          borderRadius: '0',
         }}
       >
-        {isMuted ? '🔇 Muted' : '🔊 Mute'}
+        {isMuted ? '🔇 MUTED' : '🔊 MUTE'}
       </button>
     </div>
   );
