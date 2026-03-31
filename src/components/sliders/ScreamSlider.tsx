@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { SliderProps } from '../../types';
 import { useMicrophone } from '../../hooks/useMicrophone';
 
@@ -6,121 +6,119 @@ function getLevelText(level: number): string {
   if (level < 5) return "I can't hear you...";
   if (level < 20) return 'Speak up.';
   if (level < 40) return 'Getting there.';
-  if (level < 60) return 'Now we\'re talking.';
-  if (level < 80) return 'Louder!';
-  return 'THAT\'S THE SPIRIT';
-}
-
-function getLevelColor(level: number): string {
-  if (level < 20) return '#6B7280';
-  if (level < 40) return '#3B82F6';
-  if (level < 60) return '#F59E0B';
-  if (level < 80) return '#F97316';
-  return '#EF4444';
+  if (level < 60) return "Now we're talking.";
+  if (level < 80) return 'LOUDER!';
+  return "THAT'S THE SPIRIT";
 }
 
 export function ScreamSlider({ onVolumeChange, audioContext }: SliderProps) {
   const { start, stop, level, permissionState, error } = useMicrophone(audioContext ?? null);
   const [listening, setListening] = useState(false);
+  const [calibrating, setCal] = useState(false);
+  const calRef = useRef(false);
+  const highRef = useRef(false);
 
-  const handleStart = useCallback(() => {
-    start();
-    setListening(true);
-  }, [start]);
+  const handleStart = useCallback(() => { start(); setListening(true); }, [start]);
+  const handleStop = useCallback(() => { stop(); setListening(false); }, [stop]);
 
-  const handleStop = useCallback(() => {
-    stop();
-    setListening(false);
-  }, [stop]);
-
-  // Pipe mic level to volume
   useEffect(() => {
-    if (listening && permissionState === 'granted') {
+    if (listening && permissionState === 'granted' && !calRef.current) {
       onVolumeChange(level);
+
+      // Troll: after hitting 80+, "calibrate" mic and reset
+      if (level >= 80 && !highRef.current) {
+        highRef.current = true;
+        setTimeout(() => {
+          calRef.current = true;
+          setCal(true);
+          onVolumeChange(0);
+          setTimeout(() => {
+            calRef.current = false;
+            setCal(false);
+            highRef.current = false;
+          }, 2500);
+        }, 1500);
+      }
     }
   }, [level, listening, permissionState, onVolumeChange]);
 
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => { stop(); };
-  }, [stop]);
+  useEffect(() => { return () => { stop(); }; }, [stop]);
 
   if (permissionState === 'denied') {
     return (
       <div className="w-full h-full flex flex-col items-center justify-center gap-4 p-4 text-center">
         <p className="text-5xl">🤐</p>
-        <p className="text-sm" style={{ color: 'var(--museum-accent)' }}>
-          {error}
-        </p>
-        <p className="text-xs" style={{ color: 'var(--museum-text-muted)' }}>
-          Check your browser settings to re-enable microphone access.
-        </p>
+        <p className="text-sm font-bold" style={{ color: '#FF0000' }}>{error}</p>
+        <p className="text-xs" style={{ color: '#666' }}>Check browser settings to re-enable mic.</p>
       </div>
     );
   }
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-center gap-5 p-4">
+    <div
+      className="w-full h-full flex flex-col items-center justify-center gap-4 p-4"
+      style={{
+        background: `radial-gradient(circle, ${level > 50 ? '#FF000033' : '#33000011'}, transparent)`,
+      }}
+    >
+      {calibrating && (
+        <div className="absolute inset-0 flex items-center justify-center z-10"
+          style={{ backgroundColor: 'rgba(0,0,0,0.8)' }}
+        >
+          <div className="text-center">
+            <p className="text-lg font-bold mb-2" style={{ color: '#FFFF00', fontFamily: "'Comic Neue', cursive" }}>
+              Calibrating microphone...
+            </p>
+            <p className="text-sm" style={{ color: '#FF6600' }}>
+              Please wait. Volume has been reset.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* VU meter */}
       <div className="w-full max-w-xs">
-        <div
-          className="w-full h-8 rounded overflow-hidden"
-          style={{ backgroundColor: '#1A1A1A' }}
-        >
+        <div className="w-full h-10 overflow-hidden" style={{ border: '3px solid #FF0000', background: '#000' }}>
           <div
-            className="h-full transition-all duration-75 rounded"
+            className="h-full transition-all duration-75"
             style={{
               width: `${level}%`,
-              backgroundColor: getLevelColor(level),
-              boxShadow: level > 60 ? `0 0 12px ${getLevelColor(level)}` : 'none',
+              background: level > 60
+                ? 'repeating-linear-gradient(90deg, #FF0000 0px, #FF0000 6px, #FF6600 6px, #FF6600 12px)'
+                : 'repeating-linear-gradient(90deg, #00FF00 0px, #00FF00 6px, #003300 6px, #003300 12px)',
+              boxShadow: level > 60 ? '0 0 20px #FF0000' : 'none',
             }}
           />
         </div>
-        {/* Tick marks */}
-        <div className="flex justify-between mt-1 text-xs font-mono" style={{ color: 'var(--museum-text-muted)' }}>
-          <span>0</span>
-          <span>25</span>
-          <span>50</span>
-          <span>75</span>
-          <span>100</span>
-        </div>
       </div>
 
-      {/* Level feedback text */}
       <p
-        className="text-lg font-bold text-center transition-all duration-150"
-        style={{ color: getLevelColor(level), minHeight: '1.75rem' }}
+        className="text-lg font-bold text-center"
+        style={{
+          color: level > 60 ? '#FF0000' : level > 30 ? '#FF6600' : '#00FF00',
+          fontFamily: "'Comic Neue', cursive",
+          textShadow: level > 60 ? '0 0 10px #FF0000' : 'none',
+          animation: level > 70 ? 'subtle-drift 0.2s ease-in-out infinite' : 'none',
+        }}
       >
         {listening ? getLevelText(level) : ''}
       </p>
 
-      {/* Mic icon + level readout */}
       <p className="text-4xl">{listening ? '🎤' : '🎙️'}</p>
 
-      {/* Start/Stop button */}
       {!listening ? (
         <button
           onClick={handleStart}
-          className="px-6 py-2 font-semibold text-sm rounded transition-all hover:scale-105"
-          style={{
-            backgroundColor: 'var(--museum-accent)',
-            color: '#fff',
-            border: 'none',
-            cursor: 'pointer',
-          }}
+          className="px-6 py-2 font-bold text-sm"
+          style={{ backgroundColor: '#FF0000', color: '#FFFF00', border: '2px solid #FFFF00', cursor: 'pointer' }}
         >
-          Start Listening
+          START LISTENING
         </button>
       ) : (
         <button
           onClick={handleStop}
-          className="px-6 py-2 font-semibold text-sm rounded transition-all hover:scale-105"
-          style={{
-            backgroundColor: '#374151',
-            color: '#fff',
-            border: 'none',
-            cursor: 'pointer',
-          }}
+          className="px-6 py-2 font-bold text-sm"
+          style={{ backgroundColor: '#333', color: '#fff', border: '2px solid #666', cursor: 'pointer' }}
         >
           Stop
         </button>
