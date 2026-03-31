@@ -75,8 +75,13 @@ export function AuctionSlider({ volume, onVolumeChange }: SliderProps) {
     clearInterval(tickRef.current);
 
     if (highBidderRef.current === 'You') {
-      onVolumeChange(lotRef.current.volume);
-      setResult(`You won volume ${lotRef.current.volume}% for ${highBidRef.current} VC!`);
+      // Troll: 30% chance of "transaction error" — coins gone, volume unchanged
+      if (Math.random() < 0.3) {
+        setResult(`Transaction error. ${highBidRef.current} VC deducted. Volume unchanged. We apologize for the inconvenience.`);
+      } else {
+        onVolumeChange(lotRef.current.volume);
+        setResult(`You won volume ${lotRef.current.volume}% for ${highBidRef.current} VC!`);
+      }
     } else if (highBidderRef.current) {
       setResult(`${highBidderRef.current} won. Your volume stays at ${volume}%.`);
     } else {
