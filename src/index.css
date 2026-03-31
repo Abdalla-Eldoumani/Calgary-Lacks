@@ -1,43 +1,47 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&family=Comic+Neue:wght@400;700&family=Bungee+Shade&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  /* Museum frame */
-  --museum-bg: #FAFAF8;
-  --museum-card: #FFFFFF;
-  --museum-border: #E8E5E0;
-  --museum-text: #1A1A1A;
-  --museum-text-muted: #6B6560;
-  --museum-accent: #8B0000;
-  --museum-gold: #B8860B;
+  /* Museum frame — deliberately clashing */
+  --museum-bg: #E8F5E9;
+  --museum-card: #FFF8E1;
+  --museum-border: #FF6F00;
+  --museum-text: #1B0033;
+  --museum-text-muted: #6A1B9A;
+  --museum-accent: #D50000;
+  --museum-gold: #FF6D00;
 
   /* Audio bar */
-  --bar-bg: #1A1A1A;
-  --bar-text: #FAFAF8;
-  --bar-accent: #4ADE80;
-  --bar-mute: #EF4444;
+  --bar-bg: #4A148C;
+  --bar-text: #FFFF00;
+  --bar-accent: #00FF00;
+  --bar-mute: #FF0000;
+
+  cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><text y='24' font-size='24'>🔊</text></svg>") 16 16, auto;
 }
 
 body {
   margin: 0;
   background-color: var(--museum-bg);
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Comic Neue', 'Comic Sans MS', cursive;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  background-image:
+    repeating-linear-gradient(45deg, transparent, transparent 40px, rgba(255,0,255,0.03) 40px, rgba(255,0,255,0.03) 80px);
 }
 
 /* Staggered entrance animation for gallery cards */
 @keyframes fadeInUp {
   from {
     opacity: 0;
-    transform: translateY(20px);
+    transform: translateY(20px) rotate(-2deg);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) rotate(0deg);
   }
 }
 
@@ -46,20 +50,51 @@ body {
   animation: fadeInUp 0.5s ease-out forwards;
 }
 
-/* Scrollbar styling — keep it subtle, museum-like */
+/* Scrollbar styling — obnoxious */
 ::-webkit-scrollbar {
-  width: 6px;
+  width: 14px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--museum-bg);
+  background: repeating-linear-gradient(
+    45deg,
+    #ff0 0px, #ff0 10px,
+    #000 10px, #000 20px
+  );
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--museum-border);
-  border-radius: 3px;
+  background: linear-gradient(#FF0000, #FF6600, #FFFF00, #00FF00, #0000FF, #8B00FF);
+  border-radius: 0;
+  border: 2px solid #000;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--museum-text-muted);
+  background: #FF00FF;
+}
+
+/* Global annoyances */
+::selection {
+  background: #FF00FF;
+  color: #FFFF00;
+}
+
+@keyframes subtle-drift {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(3px); }
+}
+
+@keyframes scroll-left {
+  0% { transform: translateX(100%); }
+  100% { transform: translateX(-100%); }
+}
+
+@keyframes rainbow-border {
+  0% { border-color: #FF0000; }
+  17% { border-color: #FF6600; }
+  33% { border-color: #FFFF00; }
+  50% { border-color: #00FF00; }
+  67% { border-color: #0000FF; }
+  83% { border-color: #8B00FF; }
+  100% { border-color: #FF0000; }
 }
