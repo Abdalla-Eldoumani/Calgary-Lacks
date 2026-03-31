@@ -1,11 +1,21 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { SliderProps } from '../../types';
 
-const VOLUME_STEPS = Array.from({ length: 21 }, (_, i) => i * 5); // 0, 5, 10... 100
+const BASE_STEPS = Array.from({ length: 21 }, (_, i) => i * 5);
 
 function randomChars(count: number): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   return Array.from({ length: count }, () => chars[Math.floor(Math.random() * chars.length)]).join(' ');
+}
+
+function shuffleSmallEnd(steps: number[]): number[] {
+  const big = steps.slice(0, 10);
+  const small = steps.slice(10);
+  for (let i = small.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [small[i], small[j]] = [small[j], small[i]];
+  }
+  return [...big, ...small];
 }
 
 export function EyeChartSlider({ onVolumeChange }: SliderProps) {
@@ -17,6 +27,10 @@ export function EyeChartSlider({ onVolumeChange }: SliderProps) {
   const [examMessage, setExamMessage] = useState('');
   const [lastClicked, setLastClicked] = useState<number | null>(null);
   const [confirmed, setConfirmed] = useState(false);
+  // Troll: the small numbers shuffle on hover
+  const [steps, setSteps] = useState(BASE_STEPS);
+  const shuffleTimerRef = useRef(0);
+  const shuffleCountRef = useRef(0);
 
   const handleClick = useCallback((value: number) => {
     setLastClicked(value);
@@ -79,9 +93,21 @@ export function EyeChartSlider({ onVolumeChange }: SliderProps) {
     <div className="w-full h-full flex flex-col items-center justify-start p-4 relative"
       style={{ backgroundColor: '#fff', minHeight: '280px' }}
     >
-      {/* Eye chart */}
-      <div className="overflow-y-auto w-full flex flex-col items-center gap-0" style={{ maxHeight: '270px' }}>
-        {VOLUME_STEPS.map(v => {
+      {/* Eye chart — small values shuffle when you scroll near them */}
+      <div
+        className="overflow-y-auto w-full flex flex-col items-center gap-0"
+        style={{ maxHeight: '270px' }}
+        onScroll={() => {
+          if (shuffleCountRef.current < 5) {
+            clearTimeout(shuffleTimerRef.current);
+            shuffleTimerRef.current = window.setTimeout(() => {
+              setSteps(shuffleSmallEnd(BASE_STEPS));
+              shuffleCountRef.current++;
+            }, 300);
+          }
+        }}
+      >
+        {steps.map(v => {
           const fontSize = Math.max(2, 48 - v * 0.46);
           return (
             <button
