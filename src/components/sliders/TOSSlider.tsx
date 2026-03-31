@@ -142,18 +142,31 @@ export function TOSSlider({ volume, onVolumeChange }: SliderProps) {
         ))}
       </div>
 
-      {/* Tiny checkbox */}
-      <label className="flex items-center gap-1 cursor-pointer select-none">
-        <input
-          type="checkbox"
-          checked={agreed}
-          onChange={handleAgree}
-          style={{ width: '4px', height: '4px', cursor: 'pointer' }}
-        />
-        <span style={{ fontSize: '8px', color: 'var(--museum-text-muted)' }}>
-          I have read and agree to the Volume Adjustment Terms of Service
-        </span>
-      </label>
+      {/* Tiny checkbox that dodges the cursor */}
+      <div
+        className="relative"
+        style={{ height: '20px' }}
+        onMouseMove={(e) => {
+          if (agreed) return;
+          const target = e.currentTarget.querySelector('label') as HTMLElement;
+          if (!target || Math.random() > 0.6) return;
+          const x = (Math.random() - 0.5) * 200;
+          target.style.transform = `translateX(${x}px)`;
+          target.style.transition = 'transform 0.1s';
+        }}
+      >
+        <label className="flex items-center gap-1 cursor-pointer select-none inline-flex">
+          <input
+            type="checkbox"
+            checked={agreed}
+            onChange={handleAgree}
+            style={{ width: '4px', height: '4px', cursor: 'pointer' }}
+          />
+          <span style={{ fontSize: '7px', color: 'var(--museum-text-muted)' }}>
+            I have read and agree to the Volume Adjustment Terms of Service
+          </span>
+        </label>
+      </div>
 
       {/* The actual slider (only when agreed) */}
       {agreed && (
