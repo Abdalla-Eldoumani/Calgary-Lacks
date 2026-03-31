@@ -98,8 +98,14 @@ export function TypingTestSlider({ onVolumeChange }: SliderProps) {
     e.preventDefault();
     const mapped = keyMap[e.key] ?? e.key;
     if (input.length < 3) {
-      setInput(prev => prev + mapped);
+      const newInput = input + mapped;
+      setInput(newInput);
       if (!started) setStarted(true);
+
+      // Troll: re-scramble keyboard every 2 characters
+      if (newInput.length % 2 === 0) {
+        setKeyMap(shuffleDigits());
+      }
     }
   }, [input, finished, keyMap, penalties, started, onVolumeChange]);
 
