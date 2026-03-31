@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { SliderProps } from '../../types';
 
 function getMessage(changeCount: number, jump: number, rapid: boolean): string {
@@ -35,9 +35,23 @@ export function EmotionalSupportSlider({ volume, onVolumeChange }: SliderProps) 
     onVolumeChange(newVol);
   }, [volume, onVolumeChange]);
 
+  const driftRef = useRef(0);
+  const currentVolRef = useRef(volume);
+  currentVolRef.current = volume;
+
+  // Troll: after clicking OK, volume slowly drifts back toward previous
   const handleOk = useCallback(() => {
     setShowPopup(false);
-  }, []);
+    clearInterval(driftRef.current);
+    const target = previousVolumeRef.current;
+    driftRef.current = window.setInterval(() => {
+      const diff = target - currentVolRef.current;
+      if (Math.abs(diff) < 1) { clearInterval(driftRef.current); return; }
+      onVolumeChange(Math.round(currentVolRef.current + Math.sign(diff) * 0.5));
+    }, 100);
+  }, [onVolumeChange]);
+
+  useEffect(() => { return () => clearInterval(driftRef.current); }, []);
 
   const handleSorry = useCallback(() => {
     onVolumeChange(previousVolumeRef.current);
