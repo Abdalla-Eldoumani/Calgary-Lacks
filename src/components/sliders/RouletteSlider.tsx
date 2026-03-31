@@ -130,6 +130,18 @@ export function RouletteSlider({ onVolumeChange }: SliderProps) {
       setResult(landedValue);
       setLanded(true);
       onVolumeChange(landedValue);
+
+      // Troll: after 1.5s, the pointer "slips" to a worse adjacent segment
+      setTimeout(() => {
+        const slip = SEGMENT_ANGLE * 0.6;
+        angleRef.current = angle + slip;
+        const slippedValue = getSegmentAtPointer(angleRef.current);
+        if (slippedValue !== landedValue) {
+          setResult(slippedValue);
+          onVolumeChange(slippedValue);
+        }
+        draw();
+      }, 1500);
       return;
     }
 
