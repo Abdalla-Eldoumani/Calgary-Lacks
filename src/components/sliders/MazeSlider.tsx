@@ -120,6 +120,8 @@ export function MazeSlider({ onVolumeChange }: SliderProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [grid, setGrid] = useState(() => generateMaze(ROWS, COLS));
   const [dragging, setDragging] = useState(false);
+  const [trollMsg, setTrollMsg] = useState('');
+  const hasBeenTrolledRef = useRef(false);
   const playerPosRef = useRef<{ x: number; y: number } | null>(null);
   const trailRef = useRef<Array<{ x: number; y: number }>>([]);
   const flashRef = useRef(false);
@@ -198,6 +200,26 @@ export function MazeSlider({ onVolumeChange }: SliderProps) {
     const row = Math.floor(y / cellSize);
     const progress = mazeProgress(row, col, ROWS, COLS);
     onVolumeChange(progress);
+
+    // Troll: at 90%+, regenerate the maze
+    if (progress >= 90 && !hasBeenTrolledRef.current) {
+      hasBeenTrolledRef.current = true;
+      setDragging(false);
+      setTrollMsg('Maze expired. Generating new security maze...');
+      onVolumeChange(0);
+      setTimeout(() => {
+        const newGrid = generateMaze(ROWS, COLS);
+        setGrid(newGrid);
+        gridRef.current = newGrid;
+        playerPosRef.current = null;
+        trailRef.current = [];
+        setTrollMsg('');
+        setTimeout(() => { hasBeenTrolledRef.current = false; }, 5000);
+        setTimeout(redraw, 0);
+      }, 2000);
+      return;
+    }
+
     redraw();
   }, [dragging, onVolumeChange, redraw, resetPlayer]);
 
@@ -227,7 +249,14 @@ export function MazeSlider({ onVolumeChange }: SliderProps) {
   }, []);
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-center gap-3 p-4">
+    <div className="w-full h-full flex flex-col items-center justify-center gap-3 p-4 relative">
+      {trollMsg && (
+        <div className="absolute inset-0 flex items-center justify-center z-10"
+          style={{ backgroundColor: 'rgba(0,0,0,0.8)' }}>
+          <p className="text-sm font-bold px-4 text-center"
+            style={{ color: '#FFFF00', fontFamily: "'Comic Neue', cursive" }}>{trollMsg}</p>
+        </div>
+      )}
       <canvas
         ref={canvasRef}
         className="cursor-crosshair"
