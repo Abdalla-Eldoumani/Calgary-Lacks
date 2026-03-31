@@ -26,7 +26,8 @@ export function PatienceSlider({ volume, onVolumeChange }: SliderProps) {
     const dt = (timestamp - lastTimeRef.current) / 1000;
     lastTimeRef.current = timestamp;
 
-    const speed = rushMode ? 0.2 : 0.1;
+    // Rush mode is a lie — it's actually slower
+    const speed = rushMode ? 0.05 : 0.1;
     const delta = directionRef.current === 'up' ? speed * dt : -speed * dt;
     const next = Math.max(0, Math.min(100, volumeRef.current + delta));
     onVolumeChange(Math.round(next * 10) / 10);
