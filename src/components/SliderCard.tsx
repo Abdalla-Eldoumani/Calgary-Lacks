@@ -1,10 +1,17 @@
 import { ReactNode } from 'react';
 import { VolumeDisplay } from './VolumeDisplay';
 
-// Roman numeral conversion for exhibit numbers
 const ROMAN_NUMERALS = [
   '', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII',
   'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV',
+];
+
+// each card gets a random ugly accent
+const CARD_ACCENTS = [
+  '#FF00FF', '#00FFFF', '#FF6600', '#00FF00',
+  '#FF0066', '#6600FF', '#FFFF00', '#FF0000',
+  '#00FF66', '#FF3399', '#33CCFF', '#FF9900',
+  '#CC00FF', '#66FF00',
 ];
 
 interface SliderCardProps {
@@ -26,65 +33,73 @@ export function SliderCard({
   onActivate,
   children,
 }: SliderCardProps) {
+  const accent = CARD_ACCENTS[(exhibitNumber - 1) % CARD_ACCENTS.length];
+
   return (
     <div
       onClick={onActivate}
-      className={`
-        bg-[var(--museum-card)] cursor-pointer transition-all duration-200
-        ${isActive
-          ? 'border-2 border-[var(--museum-accent)] shadow-lg'
-          : 'border border-[var(--museum-border)] hover:shadow-md'
-        }
-      `}
-      style={{ borderRadius: '2px' }}
+      className="cursor-pointer transition-all duration-200"
+      style={{
+        backgroundColor: 'var(--museum-card)',
+        border: isActive
+          ? `3px solid ${accent}`
+          : '2px dashed var(--museum-border)',
+        borderRadius: '0',
+        boxShadow: isActive
+          ? `6px 6px 0 ${accent}`
+          : '3px 3px 0 rgba(0,0,0,0.2)',
+        animation: isActive ? 'rainbow-border 2s linear infinite' : 'none',
+      }}
     >
       <div className="p-6">
         {/* Exhibit number */}
         <p
-          className="text-sm italic mb-4"
+          className="text-sm italic mb-4 font-bold"
           style={{
-            fontFamily: "'Playfair Display', serif",
-            color: 'var(--museum-gold)',
+            fontFamily: "'Comic Neue', cursive",
+            color: accent,
+            textShadow: '1px 1px 0 rgba(0,0,0,0.2)',
           }}
         >
           {ROMAN_NUMERALS[exhibitNumber] || exhibitNumber}
         </p>
 
         {/* Slider interaction area */}
-        <div className="min-h-[280px] flex items-center justify-center mb-4 relative">
+        <div className="min-h-[280px] flex items-center justify-center mb-4 relative overflow-hidden">
           {children}
         </div>
 
-        {/* Title plaque */}
+        {/* Title */}
         <h3
           className="text-xl font-bold mb-1"
           style={{
-            fontFamily: "'Playfair Display', serif",
+            fontFamily: "'Bungee Shade', 'Comic Neue', cursive",
             color: 'var(--museum-text)',
+            fontSize: '1.1rem',
           }}
         >
           {title}
         </h3>
 
-        {/* Accent line */}
+        {/* Accent line — gaudy */}
         <div
-          className="w-8 h-0.5 mb-2"
-          style={{ backgroundColor: 'var(--museum-accent)' }}
+          className="w-12 h-1 mb-2"
+          style={{
+            background: `linear-gradient(90deg, ${accent}, transparent)`,
+          }}
         />
 
-        {/* Description plaque */}
+        {/* Description */}
         <div className="flex items-end justify-between">
           <p
             className="text-sm leading-relaxed max-w-[80%]"
             style={{
-              fontFamily: "'DM Sans', sans-serif",
+              fontFamily: "'Comic Neue', cursive",
               color: 'var(--museum-text-muted)',
             }}
           >
             {description}
           </p>
-
-          {/* Volume readout */}
           <VolumeDisplay volume={volume} />
         </div>
       </div>
