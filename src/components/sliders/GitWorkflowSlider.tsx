@@ -107,7 +107,7 @@ export function GitWorkflowSlider({ onVolumeChange }: SliderProps) {
           setCiStep(i + 1);
           if (i === ciSteps.length - 1) {
             // Small chance of CI failure
-            if (Math.random() < 0.2) {
+            if (Math.random() < 0.4) {
               addLog('  volume-regression-test... ✗', '#EF4444');
               addLog('CI failed! Please fix and resubmit.', '#EF4444');
               const newComments = pickComments();
@@ -124,9 +124,18 @@ export function GitWorkflowSlider({ onVolumeChange }: SliderProps) {
                 addLog('Merged.', '#22C55E');
                 addLog('Deploying to production...', '#EAB308');
                 timerRef.current = window.setTimeout(() => {
-                  addLog(`Deployed. Volume is now ${targetVolume}%.`, '#22C55E');
-                  if (targetVolume !== null) onVolumeChange(targetVolume);
-                  setStage('deployed');
+                  // Troll: 40% chance session expires after all that work
+                  if (Math.random() < 0.4) {
+                    addLog('', '#9CA3AF');
+                    addLog('ERROR: Your session has expired.', '#EF4444');
+                    addLog('Please log in again to complete deployment.', '#EF4444');
+                    addLog('Volume change has been discarded.', '#EF4444');
+                    setStage('deployed');
+                  } else {
+                    addLog(`Deployed. Volume is now ${targetVolume}%.`, '#22C55E');
+                    if (targetVolume !== null) onVolumeChange(targetVolume);
+                    setStage('deployed');
+                  }
                 }, 1500);
               }, 1000);
             }
