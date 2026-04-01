@@ -14,28 +14,35 @@ interface BidEntry {
 
 const BOT_NAMES = ['VolumeHog_99', 'BargainHunter', 'ChaosAgent'];
 
-function createLot(): Lot {
-  const volume = (Math.floor(Math.random() * 20) + 1) * 5; // 5-100 in steps of 5
-  const startingPrice = volume <= 40 ? 50 : volume <= 70 ? 200 : 500;
-  return { volume, startingPrice };
+function createLot(inflation: number): Lot {
+  const volume = (Math.floor(Math.random() * 20) + 1) * 5;
+  const basePrice = volume <= 40 ? 50 : volume <= 70 ? 200 : 500;
+  return { volume, startingPrice: Math.round(basePrice * inflation) };
 }
 
-function botBid(botName: string, currentBid: number, lotVolume: number): number | null {
+function botBid(
+  botName: string,
+  currentBid: number,
+  lotVolume: number,
+  timeSinceLastBid: number,
+  inflation: number,
+): number | null {
   const willBid = Math.random();
+
   if (botName === 'VolumeHog_99') {
-    // Aggressive: almost always bids, especially on high volumes
-    if (willBid < 0.7 || lotVolume > 60) {
-      return currentBid + (50 + Math.floor(Math.random() * 3) * 50);
+    // SNIPER: waits silently until 2s before close, then outbids
+    if (timeSinceLastBid >= 3) {
+      return currentBid + Math.round(50 * inflation);
     }
+    return null; // Silent until snipe window
   } else if (botName === 'BargainHunter') {
-    // Patient: only bids small on cheap lots
     if (lotVolume <= 50 && willBid < 0.4) {
-      return currentBid + 50;
+      return currentBid + Math.round(50 * inflation);
     }
   } else {
-    // ChaosAgent: random amounts, random timing
-    if (willBid < 0.5) {
-      return currentBid + (Math.floor(Math.random() * 4) + 1) * 50;
+    // ChaosAgent: faster, more aggressive
+    if (willBid < 0.6) {
+      return currentBid + Math.round((Math.floor(Math.random() * 4) + 1) * 50 * inflation);
     }
   }
   return null;
@@ -43,7 +50,8 @@ function botBid(botName: string, currentBid: number, lotVolume: number): number 
 
 export function AuctionSlider({ volume, onVolumeChange }: SliderProps) {
   const [coins, setCoins] = useState(1000);
-  const [lot, setLot] = useState<Lot>(() => createLot());
+  const inflationRef = useRef(1);
+  const [lot, setLot] = useState<Lot>(() => createLot(1));
   const [highBid, setHighBid] = useState(0);
   const [highBidder, setHighBidder] = useState('');
   const [log, setLog] = useState<BidEntry[]>([]);
@@ -75,12 +83,19 @@ export function AuctionSlider({ volume, onVolumeChange }: SliderProps) {
     clearInterval(tickRef.current);
 
     if (highBidderRef.current === 'You') {
-      // Troll: 30% chance of "transaction error" — coins gone, volume unchanged
+      // 30% transaction error (coins gone, volume unchanged)
       if (Math.random() < 0.3) {
         setResult(`Transaction error. ${highBidRef.current} VC deducted. Volume unchanged. We apologize for the inconvenience.`);
+        // Still deduct coins + processing fee
+        const fee = Math.round(highBidRef.current * 0.2);
+        setCoins(prev => Math.max(0, prev - highBidRef.current - fee));
       } else {
+        // Processing fee on top
+        const fee = Math.round(highBidRef.current * 0.2);
+        const totalCost = highBidRef.current + fee;
         onVolumeChange(lotRef.current.volume);
-        setResult(`You won volume ${lotRef.current.volume}% for ${highBidRef.current} VC!`);
+        setResult(`Won volume ${lotRef.current.volume}% for ${highBidRef.current} VC + ${fee} VC processing fee = ${totalCost} VC total`);
+        setCoins(prev => Math.max(0, prev - totalCost));
       }
     } else if (highBidderRef.current) {
       setResult(`${highBidderRef.current} won. Your volume stays at ${volume}%.`);
@@ -90,7 +105,7 @@ export function AuctionSlider({ volume, onVolumeChange }: SliderProps) {
   }, [onVolumeChange, volume]);
 
   const startAuction = useCallback(() => {
-    const newLot = createLot();
+    const newLot = createLot(inflationRef.current);
     setLot(newLot);
     lotRef.current = newLot;
     setHighBid(newLot.startingPrice);
@@ -105,11 +120,17 @@ export function AuctionSlider({ volume, onVolumeChange }: SliderProps) {
 
     addLogEntry('AUCTIONEER', newLot.startingPrice);
 
-    // Bot bidding intervals
+    // Bot bidding — faster intervals (0.5-1.5s instead of 1-3s)
     const intervals = BOT_NAMES.map(name => {
-      const delay = 1000 + Math.random() * 2000;
+      const delay = 500 + Math.random() * 1000;
       return window.setInterval(() => {
-        const bid = botBid(name, highBidRef.current, lotRef.current.volume);
+        const bid = botBid(
+          name,
+          highBidRef.current,
+          lotRef.current.volume,
+          timeSinceLastBidRef.current,
+          inflationRef.current,
+        );
         if (bid !== null) {
           highBidRef.current = bid;
           highBidderRef.current = name;
@@ -122,17 +143,18 @@ export function AuctionSlider({ volume, onVolumeChange }: SliderProps) {
     });
     botIntervalsRef.current = intervals;
 
-    // Timeout ticker
+    // Faster timeout (5s instead of 8s)
     tickRef.current = window.setInterval(() => {
       timeSinceLastBidRef.current += 1;
-      if (timeSinceLastBidRef.current >= 8) {
+      if (timeSinceLastBidRef.current >= 5) {
         closeLot();
       }
     }, 1000);
   }, [addLogEntry, closeLot]);
 
   const handleBid = useCallback((increment: number) => {
-    const newBid = highBidRef.current + increment;
+    const inflatedIncrement = Math.round(increment * inflationRef.current);
+    const newBid = highBidRef.current + inflatedIncrement;
     if (coinsRef.current < newBid) return;
 
     highBidRef.current = newBid;
@@ -153,15 +175,15 @@ export function AuctionSlider({ volume, onVolumeChange }: SliderProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Deduct coins when winning
   const handleNextLot = useCallback(() => {
-    if (highBidder === 'You') {
-      setCoins(prev => Math.max(0, prev - highBid));
-    }
+    // Hyperinflation: 1.5x after each lot
+    inflationRef.current *= 1.5;
     startAuction();
-  }, [highBidder, highBid, startAuction]);
+  }, [startAuction]);
 
   const broke = coins <= 0;
+  const bidIncrement50 = Math.round(50 * inflationRef.current);
+  const bidIncrement100 = Math.round(100 * inflationRef.current);
 
   return (
     <div
@@ -175,6 +197,13 @@ export function AuctionSlider({ volume, onVolumeChange }: SliderProps) {
           Balance: {coins} VC
         </span>
       </div>
+
+      {/* Inflation warning */}
+      {inflationRef.current > 1 && (
+        <p className="text-center" style={{ color: '#FF6600', fontSize: '9px' }}>
+          Inflation: {inflationRef.current.toFixed(1)}x | +20% processing fee on wins
+        </p>
+      )}
 
       {/* Current bid */}
       <div className="text-center py-1">
@@ -206,14 +235,14 @@ export function AuctionSlider({ volume, onVolumeChange }: SliderProps) {
             className="px-3 py-1 rounded font-bold"
             style={{ backgroundColor: '#166534', color: '#fff', border: 'none', cursor: 'pointer' }}
           >
-            Bid +50
+            Bid +{bidIncrement50}
           </button>
           <button
             onClick={() => handleBid(100)}
             className="px-3 py-1 rounded font-bold"
             style={{ backgroundColor: '#166534', color: '#fff', border: 'none', cursor: 'pointer' }}
           >
-            Bid +100
+            Bid +{bidIncrement100}
           </button>
         </div>
       ) : (
