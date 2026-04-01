@@ -203,14 +203,16 @@ export default function App() {
   }, []);
 
   const handleMouseEnter = useCallback(() => {
-    if (dodgeCountRef.current < 3) {
+    if (dodgeCountRef.current < 8) {
       dodgeCountRef.current++;
       const btn = buttonRef.current;
       if (!btn) return;
-      const x = (Math.random() - 0.5) * 400;
-      const y = (Math.random() - 0.5) * 300;
+      // Range grows with each dodge attempt — gets wilder
+      const range = 200 + dodgeCountRef.current * 60;
+      const x = (Math.random() - 0.5) * range;
+      const y = (Math.random() - 0.5) * range;
       btn.style.transform = `translate(${x}px, ${y}px)`;
-      btn.style.transition = 'transform 0.15s ease-out';
+      btn.style.transition = `transform ${0.08 + Math.random() * 0.1}s ease-out`;
     }
   }, []);
 
@@ -291,9 +293,12 @@ export default function App() {
             Enter the Museum
           </button>
         </div>
-        {dodgeCountRef.current > 0 && dodgeCountRef.current < 3 && (
-          <p className="text-sm mt-4" style={{ color: 'var(--museum-text-muted)' }}>
-            Having trouble? Try harder.
+        {dodgeCountRef.current > 0 && dodgeCountRef.current < 8 && (
+          <p className="text-sm mt-4" style={{ color: 'var(--museum-text-muted)', fontFamily: "'Comic Neue', cursive" }}>
+            {dodgeCountRef.current < 3 ? 'Having trouble? Try harder.'
+              : dodgeCountRef.current < 5 ? 'The button fears your click.'
+              : dodgeCountRef.current < 7 ? 'Almost... just a few more tries.'
+              : 'Fine. You may enter.'}
           </p>
         )}
       </div>
