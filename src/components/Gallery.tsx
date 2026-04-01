@@ -25,6 +25,7 @@ export function Gallery({ audioContext, setAudioVolume, isMuted, onToggleMute }:
     SLIDER_REGISTRY.map((_, i) => i)
   );
   const shuffleTimerRef = useRef(0);
+  const scrollTimerRef = useRef(0);
 
   // Silently shuffle two cards every 25 seconds
   useEffect(() => {
@@ -39,6 +40,21 @@ export function Gallery({ audioContext, setAudioVolume, isMuted, onToggleMute }:
       });
     }, 25000);
     return () => clearInterval(shuffleTimerRef.current);
+  }, []);
+
+  // Auto-scroll troll: every 15-25s, scroll to a random position
+  useEffect(() => {
+    const scheduleScroll = () => {
+      const delay = 15000 + Math.random() * 10000;
+      return window.setTimeout(() => {
+        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+        const target = Math.random() * maxScroll;
+        window.scrollTo({ top: target, behavior: 'smooth' });
+        scrollTimerRef.current = scheduleScroll();
+      }, delay);
+    };
+    scrollTimerRef.current = scheduleScroll();
+    return () => clearTimeout(scrollTimerRef.current);
   }, []);
 
   const handleVolumeChange = useCallback((sliderId: string, volume: number) => {
