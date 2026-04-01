@@ -1,6 +1,7 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { SliderCard } from './SliderCard';
 import { AudioPlayer } from './AudioPlayer';
+import { CookieConsent } from './CookieConsent';
 import { SLIDER_REGISTRY } from './sliderRegistry';
 
 interface GalleryProps {
@@ -19,6 +20,27 @@ export function Gallery({ audioContext, setAudioVolume, isMuted, onToggleMute }:
     return initial;
   });
 
+  // Card order shuffle state
+  const [cardOrder, setCardOrder] = useState<number[]>(() =>
+    SLIDER_REGISTRY.map((_, i) => i)
+  );
+  const shuffleTimerRef = useRef(0);
+
+  // Silently shuffle two cards every 25 seconds
+  useEffect(() => {
+    shuffleTimerRef.current = window.setInterval(() => {
+      setCardOrder(prev => {
+        const next = [...prev];
+        const a = Math.floor(Math.random() * next.length);
+        let b = Math.floor(Math.random() * next.length);
+        while (b === a) b = Math.floor(Math.random() * next.length);
+        [next[a], next[b]] = [next[b], next[a]];
+        return next;
+      });
+    }, 25000);
+    return () => clearInterval(shuffleTimerRef.current);
+  }, []);
+
   const handleVolumeChange = useCallback((sliderId: string, volume: number) => {
     setVolumes(prev => ({ ...prev, [sliderId]: volume }));
     if (sliderId === activeSlider) {
@@ -35,6 +57,17 @@ export function Gallery({ audioContext, setAudioVolume, isMuted, onToggleMute }:
 
   return (
     <>
+      <CookieConsent />
+
+      {/* Skip to content (accessibility) */}
+      <a
+        href="#gallery-grid"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[10000] focus:px-4 focus:py-2 focus:text-sm focus:font-bold"
+        style={{ backgroundColor: '#FFFF00', color: '#000' }}
+      >
+        Skip to exhibits
+      </a>
+
       {/* Header */}
       <header className="text-center pt-12 pb-8 px-4">
         <p
@@ -83,6 +116,8 @@ export function Gallery({ audioContext, setAudioVolume, isMuted, onToggleMute }:
 
       {/* Gallery grid */}
       <main
+        id="gallery-grid"
+        aria-label="Volume slider exhibits"
         className="max-w-[1400px] mx-auto px-6 pb-24 grid gap-6"
         style={{
           gridTemplateColumns: 'repeat(auto-fill, minmax(400px, 1fr))',
@@ -90,6 +125,7 @@ export function Gallery({ audioContext, setAudioVolume, isMuted, onToggleMute }:
       >
         {SLIDER_REGISTRY.map((config, index) => {
           const SliderComponent = config.component;
+          const order = cardOrder.indexOf(index);
           return (
             <div
               key={config.id}
@@ -97,6 +133,8 @@ export function Gallery({ audioContext, setAudioVolume, isMuted, onToggleMute }:
               style={{
                 animationDelay: `${index * 50}ms`,
                 transform: `rotate(${(Math.sin(index * 1.7) * 0.8).toFixed(1)}deg)`,
+                order,
+                transition: 'order 0.5s ease',
               }}
             >
               <SliderCard
