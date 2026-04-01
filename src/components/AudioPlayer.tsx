@@ -13,6 +13,8 @@ export function AudioPlayer({
 }: AudioPlayerProps) {
   return (
     <div
+      role="region"
+      aria-label="Audio player"
       className="fixed bottom-0 left-0 right-0 z-50 flex items-center gap-4 px-6"
       style={{
         height: '3.5rem',
@@ -29,7 +31,7 @@ export function AudioPlayer({
         <span className="font-bold" style={{ color: '#00FF00' }}>{activeSliderTitle}</span>
       </span>
 
-      <div className="flex-1 h-3 overflow-hidden max-w-md"
+      <div role="progressbar" aria-valuenow={isMuted ? 0 : volume} aria-valuemin={0} aria-valuemax={100} aria-label={`Volume: ${isMuted ? 'muted' : volume + '%'}`} className="flex-1 h-3 overflow-hidden max-w-md"
         style={{
           border: '2px solid #00FF00',
           background: '#000',
@@ -57,6 +59,7 @@ export function AudioPlayer({
           e.stopPropagation();
           onToggleMute();
         }}
+        aria-label={isMuted ? 'Unmute audio' : 'Mute audio'}
         className="text-sm px-3 py-1 font-bold transition-colors"
         style={{
           backgroundColor: isMuted ? '#FF0000' : '#00FF00',
