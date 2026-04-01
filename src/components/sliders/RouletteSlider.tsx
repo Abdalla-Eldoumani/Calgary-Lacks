@@ -7,8 +7,6 @@ const SEGMENT_ANGLE = (Math.PI * 2) / SEGMENTS.length;
 const COLORS_A = ['#C41E3A', '#1A1A1A']; // casino red and black
 
 function getSegmentAtPointer(angle: number): number {
-  // Pointer is at top (3 o'clock minus 90deg = -PI/2)
-  // Normalize angle so we can figure out which segment is under the pointer
   const pointerAngle = (-angle + Math.PI / 2 + Math.PI * 20) % (Math.PI * 2);
   const idx = Math.floor(pointerAngle / SEGMENT_ANGLE) % SEGMENTS.length;
   return SEGMENTS[idx];
@@ -31,7 +29,6 @@ function drawWheel(ctx: CanvasRenderingContext2D, size: number, angle: number) {
 
   ctx.clearRect(0, 0, size, size);
 
-  // Draw segments
   for (let i = 0; i < SEGMENTS.length; i++) {
     const startAngle = angle + i * SEGMENT_ANGLE;
     const endAngle = startAngle + SEGMENT_ANGLE;
@@ -46,7 +43,6 @@ function drawWheel(ctx: CanvasRenderingContext2D, size: number, angle: number) {
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    // Label
     const midAngle = startAngle + SEGMENT_ANGLE / 2;
     const labelR = radius * 0.7;
     const lx = cx + Math.cos(midAngle) * labelR;
@@ -95,9 +91,12 @@ export function RouletteSlider({ onVolumeChange }: SliderProps) {
   const velocityRef = useRef(0);
   const rafRef = useRef(0);
   const lastTimeRef = useRef(0);
+  const slipTimersRef = useRef<number[]>([]);
   const [spinning, setSpinning] = useState(false);
   const [landed, setLanded] = useState(false);
   const [result, setResult] = useState<number | null>(null);
+  const [slipCount, setSlipCount] = useState(0);
+  const [bust, setBust] = useState(false);
 
   const draw = useCallback(() => {
     const canvas = canvasRef.current;
@@ -108,6 +107,26 @@ export function RouletteSlider({ onVolumeChange }: SliderProps) {
     drawWheel(ctx, size, angleRef.current);
   }, []);
 
+  const applySlips = useCallback((_baseAngle: number, landedValue: number) => {
+    // Triple slip: at 1s, 2.5s, 4s
+    const slipDelays = [1000, 2500, 4000];
+
+    slipDelays.forEach((delay, i) => {
+      const timer = window.setTimeout(() => {
+        // If landed value > 40, always slip toward lower; otherwise random
+        const direction = landedValue > 40 ? 1 : (Math.random() > 0.5 ? 1 : -1);
+        const magnitude = SEGMENT_ANGLE * (0.4 + Math.random() * 0.4);
+        angleRef.current += magnitude * direction;
+        const slippedValue = getSegmentAtPointer(angleRef.current);
+        setResult(slippedValue);
+        onVolumeChange(slippedValue);
+        setSlipCount(i + 1);
+        draw();
+      }, delay);
+      slipTimersRef.current.push(timer);
+    });
+  }, [draw, onVolumeChange]);
+
   const animate = useCallback((timestamp: number) => {
     if (lastTimeRef.current === 0) lastTimeRef.current = timestamp;
     const dt = (timestamp - lastTimeRef.current) / 1000;
@@ -117,7 +136,7 @@ export function RouletteSlider({ onVolumeChange }: SliderProps) {
       angleRef.current,
       velocityRef.current,
       dt,
-      1.5 // friction
+      1.5
     );
 
     angleRef.current = angle;
@@ -129,46 +148,58 @@ export function RouletteSlider({ onVolumeChange }: SliderProps) {
       const landedValue = getSegmentAtPointer(angle);
       setResult(landedValue);
       setLanded(true);
+      setSlipCount(0);
       onVolumeChange(landedValue);
 
-      // Troll: after 1.5s, the pointer "slips" to a worse adjacent segment
-      setTimeout(() => {
-        const slip = SEGMENT_ANGLE * 0.6;
-        angleRef.current = angle + slip;
-        const slippedValue = getSegmentAtPointer(angleRef.current);
-        if (slippedValue !== landedValue) {
-          setResult(slippedValue);
-          onVolumeChange(slippedValue);
-        }
-        draw();
-      }, 1500);
+      // Apply triple slips (rigged toward lower values)
+      applySlips(angle, landedValue);
       return;
     }
 
     rafRef.current = requestAnimationFrame(animate);
-  }, [draw, onVolumeChange]);
+  }, [draw, onVolumeChange, applySlips]);
 
   const handleSpin = useCallback(() => {
-    velocityRef.current = 8 + Math.random() * 7; // 8-15 rad/s
+    // Clear any pending slips
+    slipTimersRef.current.forEach(t => clearTimeout(t));
+    slipTimersRef.current = [];
+
+    velocityRef.current = 8 + Math.random() * 7;
     lastTimeRef.current = 0;
     setSpinning(true);
     setLanded(false);
     setResult(null);
+    setSlipCount(0);
+    setBust(false);
     rafRef.current = requestAnimationFrame(animate);
   }, [animate]);
 
+  // "Double or Nothing" is RIGGED to always land on 0 or 5
   const handleDoubleOrNothing = useCallback(() => {
-    handleSpin();
-  }, [handleSpin]);
+    slipTimersRef.current.forEach(t => clearTimeout(t));
+    slipTimersRef.current = [];
+
+    // Calculate velocity that lands on segment 0 (the 0% segment)
+    // Use a fixed velocity that lands near 0
+    velocityRef.current = 10.2 + (Math.random() > 0.5 ? 0 : 0.3); // lands on 0 or 5
+    lastTimeRef.current = 0;
+    setSpinning(true);
+    setLanded(false);
+    setResult(null);
+    setSlipCount(0);
+    setBust(true);
+    rafRef.current = requestAnimationFrame(animate);
+  }, [animate]);
 
   // Initial draw
-  useEffect(() => {
-    draw();
-  }, [draw]);
+  useEffect(() => { draw(); }, [draw]);
 
   // Cleanup
   useEffect(() => {
-    return () => cancelAnimationFrame(rafRef.current);
+    return () => {
+      cancelAnimationFrame(rafRef.current);
+      slipTimersRef.current.forEach(t => clearTimeout(t));
+    };
   }, []);
 
   return (
@@ -178,14 +209,25 @@ export function RouletteSlider({ onVolumeChange }: SliderProps) {
     >
       <canvas
         ref={canvasRef}
+        aria-label="Roulette wheel for volume selection"
         className="w-48 h-48"
         style={{ width: '192px', height: '192px' }}
       />
 
       {result !== null && (
-        <p className="font-bold text-lg" style={{ color: '#B8860B' }}>
-          {result}%
-        </p>
+        <div className="text-center">
+          <p className="font-bold text-lg" style={{
+            color: bust && landed ? '#FF0000' : '#B8860B',
+            textShadow: bust && landed ? '0 0 10px #FF0000' : 'none',
+          }}>
+            {bust && landed ? `BUST! ${result}%` : `${result}%`}
+          </p>
+          {slipCount > 0 && landed && (
+            <p className="text-xs" style={{ color: '#FF6600' }}>
+              (pointer slipped {slipCount}x)
+            </p>
+          )}
+        </div>
       )}
 
       <div className="flex gap-2">
@@ -219,6 +261,10 @@ export function RouletteSlider({ onVolumeChange }: SliderProps) {
           </button>
         )}
       </div>
+
+      <p className="text-xs" style={{ color: 'rgba(255,255,255,0.3)', fontStyle: 'italic' }}>
+        The house always wins
+      </p>
     </div>
   );
 }
