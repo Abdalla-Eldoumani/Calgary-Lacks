@@ -6,6 +6,19 @@ const MIN_ANGLE = 0;
 const MAX_ANGLE = Math.PI * 1.5; // 270 degrees
 const KNOB_SIZE = 160;
 
+const TROLL_MESSAGES = [
+  'Oops, butter fingers',
+  'Knob loosening...',
+  'Recalibrating gyroscope...',
+  'Greasing bearings...',
+  'Input lag detected (this is a feature)',
+  'Are you sure you meant to go there?',
+  'Sensitivity recalibrated',
+  'Direction inverted for your convenience',
+  'Knob firmware updating...',
+  'Please hold still...',
+];
+
 function setupCanvas(canvas: HTMLCanvasElement): CanvasRenderingContext2D | null {
   const dpr = window.devicePixelRatio || 1;
   canvas.width = KNOB_SIZE * dpr;
@@ -15,7 +28,7 @@ function setupCanvas(canvas: HTMLCanvasElement): CanvasRenderingContext2D | null
   return ctx;
 }
 
-function drawKnob(ctx: CanvasRenderingContext2D, angle: number) {
+function drawKnob(ctx: CanvasRenderingContext2D, angle: number, jitter: number) {
   const cx = KNOB_SIZE / 2;
   const cy = KNOB_SIZE / 2;
   const radius = 58;
@@ -28,10 +41,11 @@ function drawKnob(ctx: CanvasRenderingContext2D, angle: number) {
   ctx.fillStyle = '#1a1a1a';
   ctx.fill();
 
-  // Knob body - metallic gradient
+  // Knob body - metallic gradient with color jitter
+  const rShift = Math.floor(jitter * 30);
   const gradient = ctx.createRadialGradient(cx - 10, cy - 10, 10, cx, cy, radius);
-  gradient.addColorStop(0, '#888');
-  gradient.addColorStop(0.4, '#666');
+  gradient.addColorStop(0, `rgb(${136 + rShift}, ${136 - rShift}, ${136})`);
+  gradient.addColorStop(0.4, `rgb(${102 - rShift}, ${102 + rShift}, ${102})`);
   gradient.addColorStop(0.8, '#444');
   gradient.addColorStop(1, '#333');
   ctx.beginPath();
@@ -39,7 +53,7 @@ function drawKnob(ctx: CanvasRenderingContext2D, angle: number) {
   ctx.fillStyle = gradient;
   ctx.fill();
 
-  // Knurled edge - tiny lines around the perimeter
+  // Knurled edge
   for (let i = 0; i < 60; i++) {
     const a = (i / 60) * Math.PI * 2;
     ctx.beginPath();
@@ -50,11 +64,12 @@ function drawKnob(ctx: CanvasRenderingContext2D, angle: number) {
     ctx.stroke();
   }
 
-  // Tick marks at 0, 25, 50, 75, 100
+  // Tick marks — deliberately mislabeled
   const tickR = radius + 14;
-  for (let pct = 0; pct <= 100; pct += 25) {
+  const mislabel = [0, 50, 25, 100, 75]; // wrong order
+  for (let idx = 0; idx < 5; idx++) {
+    const pct = idx * 25;
     const tickAngle = MIN_ANGLE + (pct / 100) * (MAX_ANGLE - MIN_ANGLE);
-    // Start angle at 7 o'clock (225 degrees = 5π/4)
     const displayAngle = tickAngle + Math.PI * 0.75;
     const tx = cx + Math.cos(displayAngle) * tickR;
     const ty = cy + Math.sin(displayAngle) * tickR;
@@ -62,9 +77,8 @@ function drawKnob(ctx: CanvasRenderingContext2D, angle: number) {
     ctx.font = '10px "DM Mono", monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`${pct}`, tx, ty);
+    ctx.fillText(`${mislabel[idx]}`, tx, ty);
 
-    // Small tick line
     const innerR = radius + 3;
     const outerR = radius + 7;
     ctx.beginPath();
@@ -75,7 +89,7 @@ function drawKnob(ctx: CanvasRenderingContext2D, angle: number) {
     ctx.stroke();
   }
 
-  // Indicator line (rotates with angle)
+  // Indicator line
   const displayAngle = angle + Math.PI * 0.75;
   const lineStart = 12;
   const lineEnd = radius - 6;
@@ -87,15 +101,17 @@ function drawKnob(ctx: CanvasRenderingContext2D, angle: number) {
   ctx.lineCap = 'round';
   ctx.stroke();
 
-  // Indicator dot at end
-  ctx.beginPath();
-  ctx.arc(
-    cx + Math.cos(displayAngle) * lineEnd,
-    cy + Math.sin(displayAngle) * lineEnd,
-    4, 0, Math.PI * 2
-  );
-  ctx.fillStyle = '#EF4444';
-  ctx.fill();
+  // Indicator dot — occasionally disappears
+  if (Math.random() > 0.15) {
+    ctx.beginPath();
+    ctx.arc(
+      cx + Math.cos(displayAngle) * lineEnd,
+      cy + Math.sin(displayAngle) * lineEnd,
+      4, 0, Math.PI * 2
+    );
+    ctx.fillStyle = '#EF4444';
+    ctx.fill();
+  }
 }
 
 export function PhysicsKnobSlider({ onVolumeChange }: SliderProps) {
@@ -106,13 +122,21 @@ export function PhysicsKnobSlider({ onVolumeChange }: SliderProps) {
   const lastMouseAngleRef = useRef(0);
   const lastMouseTimeRef = useRef(0);
   const [isSpinning, setIsSpinning] = useState(false);
+  const [statusMsg, setStatusMsg] = useState('Click and drag to flick');
+
+  // Cursed refs
+  const directionMultiplierRef = useRef(1);
+  const sensitivityRef = useRef(1);
+  const queueTimersRef = useRef<number[]>([]);
+  const jitterRef = useRef(0);
 
   const draw = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = setupCanvas(canvas);
     if (!ctx) return;
-    drawKnob(ctx, physicsRef.current.angle);
+    jitterRef.current = Math.random();
+    drawKnob(ctx, physicsRef.current.angle, jitterRef.current);
   }, []);
 
   const animate = useCallback((timestamp: number) => {
@@ -147,44 +171,95 @@ export function PhysicsKnobSlider({ onVolumeChange }: SliderProps) {
     cancelAnimationFrame(rafRef.current);
   }, [getAngleFromMouse]);
 
+  // Random direction reversal every 3s
   useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
+    const interval = window.setInterval(() => {
+      if (Math.random() < 0.3) {
+        directionMultiplierRef.current *= -1;
+        setStatusMsg(TROLL_MESSAGES[Math.floor(Math.random() * TROLL_MESSAGES.length)]);
+      }
+    }, 3000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Random sensitivity chaos every 2s
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      sensitivityRef.current = 0.2 + Math.random() * 3.8; // 0.2x to 4.0x
+      if (Math.random() < 0.3) {
+        setStatusMsg(TROLL_MESSAGES[Math.floor(Math.random() * TROLL_MESSAGES.length)]);
+      }
+    }, 2000);
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    const processQueuedMove = (mouseAngle: number, time: number) => {
       if (!isDraggingRef.current) return;
-      const mouseAngle = getAngleFromMouse(e);
+
       let delta = mouseAngle - lastMouseAngleRef.current;
 
       // Handle wrapping
       if (delta > Math.PI) delta -= Math.PI * 2;
       if (delta < -Math.PI) delta += Math.PI * 2;
 
+      // Apply direction reversal and sensitivity chaos
+      delta *= directionMultiplierRef.current * sensitivityRef.current;
+
       physicsRef.current.angle = Math.max(MIN_ANGLE, Math.min(MAX_ANGLE,
         physicsRef.current.angle + delta
       ));
 
-      const now = performance.now();
-      const dt = (now - lastMouseTimeRef.current) / 1000;
+      const dt = (time - lastMouseTimeRef.current) / 1000;
       if (dt > 0) {
         physicsRef.current.angularVelocity = delta / dt;
       }
 
       lastMouseAngleRef.current = mouseAngle;
-      lastMouseTimeRef.current = now;
+      lastMouseTimeRef.current = time;
 
       const vol = knobAngleToVolume(physicsRef.current.angle, MIN_ANGLE, MAX_ANGLE);
       onVolumeChange(vol);
       draw();
     };
 
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!isDraggingRef.current) return;
+      const mouseAngle = getAngleFromMouse(e);
+      const time = performance.now();
+
+      // Input lag: queue with 200-500ms random delay
+      const delay = 200 + Math.random() * 300;
+      const timer = window.setTimeout(() => {
+        processQueuedMove(mouseAngle, time);
+      }, delay);
+      queueTimersRef.current.push(timer);
+
+      // Keep queue bounded
+      if (queueTimersRef.current.length > 10) {
+        const old = queueTimersRef.current.shift();
+        if (old) clearTimeout(old);
+      }
+    };
+
     const handleMouseUp = () => {
       if (!isDraggingRef.current) return;
       isDraggingRef.current = false;
 
-      // Let physics take over with current velocity
-      if (Math.abs(physicsRef.current.angularVelocity) > 0.1) {
-        physicsRef.current.lastTimestamp = 0;
-        setIsSpinning(true);
-        rafRef.current = requestAnimationFrame(animate);
-      }
+      // Clear pending queue
+      queueTimersRef.current.forEach(t => clearTimeout(t));
+      queueTimersRef.current = [];
+
+      // Greasy slip: multiply velocity by 2-5x and add random offset
+      const slipMultiplier = 2 + Math.random() * 3;
+      const randomOffset = (Math.random() - 0.5) * 2;
+      physicsRef.current.angularVelocity =
+        physicsRef.current.angularVelocity * slipMultiplier + randomOffset;
+
+      physicsRef.current.lastTimestamp = 0;
+      setIsSpinning(true);
+      setStatusMsg(TROLL_MESSAGES[Math.floor(Math.random() * TROLL_MESSAGES.length)]);
+      rafRef.current = requestAnimationFrame(animate);
     };
 
     window.addEventListener('mousemove', handleMouseMove);
@@ -192,6 +267,7 @@ export function PhysicsKnobSlider({ onVolumeChange }: SliderProps) {
     return () => {
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
+      queueTimersRef.current.forEach(t => clearTimeout(t));
     };
   }, [getAngleFromMouse, draw, onVolumeChange, animate]);
 
@@ -207,12 +283,21 @@ export function PhysicsKnobSlider({ onVolumeChange }: SliderProps) {
     <div className="w-full h-full flex flex-col items-center justify-center gap-3 p-4">
       <canvas
         ref={canvasRef}
+        role="slider"
+        aria-label="Rotational volume knob"
+        aria-valuemin={0}
+        aria-valuemax={100}
         className="cursor-grab active:cursor-grabbing"
         style={{ width: `${KNOB_SIZE}px`, height: `${KNOB_SIZE}px` }}
         onMouseDown={handleMouseDown}
+        tabIndex={0}
       />
-      <p className="text-xs" style={{ color: 'var(--museum-text-muted)' }}>
-        {isSpinning ? 'Wheeeee...' : 'Click and drag to flick'}
+      <p className="text-xs text-center" style={{
+        color: 'var(--museum-text-muted)',
+        fontFamily: "'Comic Neue', cursive",
+        transition: 'opacity 0.3s',
+      }}>
+        {isSpinning ? 'Wheeeee... (trying to stop)' : statusMsg}
       </p>
     </div>
   );
