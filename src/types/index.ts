@@ -109,4 +109,5 @@ export interface FallingArrow {
   speed: number;      // units per second
   hit: boolean;       // already scored
   missed: boolean;    // passed the target without being hit
+  isTrap?: boolean;   // trap arrows penalize hits instead of rewarding them
 }
