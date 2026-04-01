@@ -5,6 +5,9 @@ interface VolumeDisplayProps {
 export function VolumeDisplay({ volume }: VolumeDisplayProps) {
   return (
     <span
+      role="status"
+      aria-live="polite"
+      aria-label={`Current volume: ${volume}%`}
       className="font-mono font-bold text-lg tabular-nums"
       style={{
         color: volume > 75 ? '#FF0000' : volume > 50 ? '#FF6600' : volume > 25 ? '#FFFF00' : '#00FF00',
