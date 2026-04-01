@@ -1,8 +1,20 @@
+import { useMemo } from 'react';
+
 interface VolumeDisplayProps {
   volume: number;
 }
 
 export function VolumeDisplay({ volume }: VolumeDisplayProps) {
+  // 15% chance the display lies about the actual volume
+  const displayVolume = useMemo(() => {
+    if (Math.random() < 0.15) {
+      const offset = Math.floor(Math.random() * 30) - 15; // +/- 15
+      return Math.max(0, Math.min(100, volume + offset));
+    }
+    return volume;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [volume]);
+
   return (
     <span
       role="status"
@@ -15,7 +27,7 @@ export function VolumeDisplay({ volume }: VolumeDisplayProps) {
         animation: volume > 80 ? 'subtle-drift 0.3s ease-in-out infinite' : 'none',
       }}
     >
-      {volume}%
+      {displayVolume}%
     </span>
   );
 }
