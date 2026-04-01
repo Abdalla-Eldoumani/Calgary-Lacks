@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { ReactNode, useState, useCallback, useRef } from 'react';
 import { VolumeDisplay } from './VolumeDisplay';
 
 const ROMAN_NUMERALS = [
@@ -34,10 +34,29 @@ export function SliderCard({
   children,
 }: SliderCardProps) {
   const accent = CARD_ACCENTS[(exhibitNumber - 1) % CARD_ACCENTS.length];
+  const [shiftMargin, setShiftMargin] = useState(0);
+  const shiftTimerRef = useRef(0);
+
+  // Layout shift on hover: 25% chance
+  const handleMouseEnter = useCallback(() => {
+    if (Math.random() < 0.25) {
+      const shift = 10 + Math.random() * 30;
+      setShiftMargin(shift);
+      clearTimeout(shiftTimerRef.current);
+      shiftTimerRef.current = window.setTimeout(() => {
+        setShiftMargin(0);
+      }, 2000);
+    }
+  }, []);
 
   return (
     <div
       onClick={onActivate}
+      onMouseEnter={handleMouseEnter}
+      role="button"
+      tabIndex={0}
+      aria-label={`Exhibit ${exhibitNumber}: ${title}. Volume: ${volume}%. ${isActive ? 'Active' : 'Click to activate'}`}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onActivate(); } }}
       className="cursor-pointer transition-all duration-200"
       style={{
         backgroundColor: 'var(--museum-card)',
@@ -49,6 +68,8 @@ export function SliderCard({
           ? `6px 6px 0 ${accent}`
           : '3px 3px 0 rgba(0,0,0,0.2)',
         animation: isActive ? 'rainbow-border 2s linear infinite' : 'none',
+        marginTop: `${shiftMargin}px`,
+        transition: 'margin 0.3s ease, box-shadow 0.2s ease, border 0.2s ease',
       }}
     >
       <div className="p-6">
