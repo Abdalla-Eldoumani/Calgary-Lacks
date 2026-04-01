@@ -7,7 +7,7 @@ export function createKnobPhysics(): KnobPhysics {
   return {
     angle: 0,
     angularVelocity: 0,
-    friction: 3.0, // radians/sec² deceleration
+    friction: 1.0, // radians/sec² deceleration — deliberately slippery
     lastTimestamp: 0,
   };
 }
@@ -46,17 +46,17 @@ export function stepKnobPhysics(
   // Update position
   angle += angularVelocity * clampedDt;
 
-  // Bounce off limits (lose 40% energy on bounce)
+  // Bounce off limits (retain 90% energy — bounces wildly)
   if (angle < minAngle) {
     angle = minAngle;
-    angularVelocity = Math.abs(angularVelocity) * 0.6;
+    angularVelocity = Math.abs(angularVelocity) * 0.9;
   } else if (angle > maxAngle) {
     angle = maxAngle;
-    angularVelocity = -Math.abs(angularVelocity) * 0.6;
+    angularVelocity = -Math.abs(angularVelocity) * 0.9;
   }
 
-  // Kill very small velocities to prevent infinite tiny oscillation
-  if (Math.abs(angularVelocity) < 0.01) {
+  // Only kill truly tiny velocities — oscillate longer
+  if (Math.abs(angularVelocity) < 0.002) {
     angularVelocity = 0;
   }
 
