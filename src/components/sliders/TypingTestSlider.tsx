@@ -58,7 +58,7 @@ export function TypingTestSlider({ onVolumeChange }: SliderProps) {
   }, [started, finished, onVolumeChange]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (finished) return;
+    if (finished || e.key === 'Tab') return;
 
     if (e.key === 'Backspace') {
       e.preventDefault();
