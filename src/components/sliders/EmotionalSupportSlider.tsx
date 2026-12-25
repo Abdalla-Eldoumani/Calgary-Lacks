@@ -31,9 +31,10 @@ export function EmotionalSupportSlider({ volume, onVolumeChange }: SliderProps) 
     setPopupMessage(msg);
     setShowPopup(true);
 
-    previousVolumeRef.current = volume;
+    // a drag is many changes, so remember where it started
+    if (!showPopup) previousVolumeRef.current = volume;
     onVolumeChange(newVol);
-  }, [volume, onVolumeChange]);
+  }, [volume, showPopup, onVolumeChange]);
 
   const driftRef = useRef(0);
   const currentVolRef = useRef(volume);
@@ -47,7 +48,7 @@ export function EmotionalSupportSlider({ volume, onVolumeChange }: SliderProps) 
     driftRef.current = window.setInterval(() => {
       const diff = target - currentVolRef.current;
       if (Math.abs(diff) < 1) { clearInterval(driftRef.current); return; }
-      onVolumeChange(Math.round(currentVolRef.current + Math.sign(diff) * 0.5));
+      onVolumeChange(currentVolRef.current + Math.sign(diff));
     }, 100);
   }, [onVolumeChange]);
 
