@@ -15,7 +15,7 @@ export function AudioPlayer({
     <div
       role="region"
       aria-label="Audio player"
-      className="fixed bottom-0 left-0 right-0 z-50 flex items-center gap-4 px-6"
+      className="fixed bottom-0 left-0 right-0 z-50 flex items-center gap-2 px-3 sm:gap-4 sm:px-6"
       style={{
         height: '3.5rem',
         backgroundColor: 'var(--bar-bg)',
@@ -26,12 +26,12 @@ export function AudioPlayer({
     >
       <span className="text-sm" style={{ animation: 'subtle-drift 0.5s ease-in-out infinite' }}>🔊</span>
 
-      <span className="text-sm whitespace-nowrap">
+      <span className="text-sm min-w-0 truncate">
         Now suffering:{' '}
         <span className="font-bold" style={{ color: '#00FF00' }}>{activeSliderTitle}</span>
       </span>
 
-      <div role="progressbar" aria-valuenow={isMuted ? 0 : volume} aria-valuemin={0} aria-valuemax={100} aria-label={`Volume: ${isMuted ? 'muted' : volume + '%'}`} className="flex-1 h-3 overflow-hidden max-w-md"
+      <div role="progressbar" aria-valuenow={isMuted ? 0 : volume} aria-valuemin={0} aria-valuemax={100} aria-label={`Volume: ${isMuted ? 'muted' : volume + '%'}`} className="flex-1 h-3 overflow-hidden min-w-8 max-w-md"
         style={{
           border: '2px solid #00FF00',
           background: '#000',
@@ -60,7 +60,7 @@ export function AudioPlayer({
           onToggleMute();
         }}
         aria-label={isMuted ? 'Unmute audio' : 'Mute audio'}
-        className="text-sm px-3 py-1 font-bold transition-colors"
+        className="text-sm px-3 py-1 font-bold transition-colors shrink-0 whitespace-nowrap"
         style={{
           backgroundColor: isMuted ? '#FF0000' : '#00FF00',
           color: '#000',
