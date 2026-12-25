@@ -136,7 +136,7 @@ export function Gallery({ audioContext, setAudioVolume, isMuted, onToggleMute }:
         aria-label="Volume slider exhibits"
         className="max-w-[1400px] mx-auto px-6 pb-24 grid gap-6"
         style={{
-          gridTemplateColumns: 'repeat(auto-fill, minmax(400px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(min(400px, 100%), 1fr))',
         }}
       >
         {SLIDER_REGISTRY.map((config, index) => {
