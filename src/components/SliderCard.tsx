@@ -56,7 +56,12 @@ export function SliderCard({
       role="button"
       tabIndex={0}
       aria-label={`Exhibit ${exhibitNumber}: ${title}. Volume: ${volume}%. ${isActive ? 'Active' : 'Click to activate'}`}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onActivate(); } }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        // only for the card itself, or you can't type a space inside its slider
+        if (e.target === e.currentTarget) e.preventDefault();
+        onActivate();
+      }}
       className="cursor-pointer transition-all duration-200"
       style={{
         backgroundColor: 'var(--museum-card)',
