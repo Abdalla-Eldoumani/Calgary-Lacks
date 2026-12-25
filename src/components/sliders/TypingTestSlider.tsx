@@ -138,7 +138,6 @@ export function TypingTestSlider({ onVolumeChange }: SliderProps) {
           }}
           onKeyDown={handleKeyDown}
           placeholder="%"
-          autoFocus
         />
         {!finished && input.length > 0 && (
           <button
