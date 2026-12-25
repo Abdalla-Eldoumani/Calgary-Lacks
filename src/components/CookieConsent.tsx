@@ -180,7 +180,7 @@ export function CookieConsent() {
 
   return (
     <div
-      className="fixed top-0 left-0 right-0 z-[9998]"
+      className="fixed top-0 left-0 right-0 z-[9998] flex flex-col"
       style={{
         backgroundColor: '#1a1a2e',
         borderBottom: '3px solid #FF6600',
@@ -210,7 +210,7 @@ export function CookieConsent() {
         x
       </button>
 
-      <div className="p-6" style={{ fontFamily: "'Comic Neue', cursive" }}>
+      <div className="p-6 flex flex-col min-h-0" style={{ fontFamily: "'Comic Neue', cursive" }}>
         <h2 className="text-lg font-bold mb-2" style={{ color: '#FFFF00' }}>
           {updateCount > 0 ? '🍪 We\'ve Updated Our Cookie Policy (Again)' : '🍪 This Website Uses Cookies for Volume Optimization'}
         </h2>
