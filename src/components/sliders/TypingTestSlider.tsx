@@ -172,7 +172,7 @@ export function TypingTestSlider({ onVolumeChange }: SliderProps) {
         <p className="text-xs mb-1 text-center" style={{ color: 'var(--museum-text-muted)' }}>
           Key mapping (physical → displayed):
         </p>
-        <div className="flex gap-1 justify-center">
+        <div className="flex flex-wrap gap-1 justify-center">
           {Object.entries(keyMap).map(([physical, mapped]) => (
             <div
               key={physical}
