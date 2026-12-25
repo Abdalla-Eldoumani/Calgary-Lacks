@@ -5,6 +5,7 @@ import { stepRouletteWheel } from '../../utils/physics';
 const SEGMENTS = Array.from({ length: 21 }, (_, i) => i * 5); // 0, 5, 10... 100
 const SEGMENT_ANGLE = (Math.PI * 2) / SEGMENTS.length;
 const COLORS_A = ['#C41E3A', '#1A1A1A']; // casino red and black
+const FRICTION = 1.5;
 
 // the pointer is at the top of the wheel, a quarter turn back from where canvas angles start
 function getSegmentAtPointer(angle: number): number {
@@ -139,7 +140,7 @@ export function RouletteSlider({ onVolumeChange }: SliderProps) {
       angleRef.current,
       velocityRef.current,
       dt,
-      1.5
+      FRICTION
     );
 
     angleRef.current = angle;
@@ -154,8 +155,8 @@ export function RouletteSlider({ onVolumeChange }: SliderProps) {
       setSlipCount(0);
       onVolumeChange(landedValue);
 
-      // Apply triple slips (rigged toward lower values)
-      applySlips(angle, landedValue);
+      // Apply triple slips (rigged toward lower values). 0 and 5 stay put, or they'd slip round to 100
+      if (landedValue > 5) applySlips(angle, landedValue);
       return;
     }
 
@@ -182,9 +183,10 @@ export function RouletteSlider({ onVolumeChange }: SliderProps) {
     slipTimersRef.current.forEach(t => clearTimeout(t));
     slipTimersRef.current = [];
 
-    // Calculate velocity that lands on segment 0 (the 0% segment)
-    // Use a fixed velocity that lands near 0
-    velocityRef.current = 10.2 + (Math.random() > 0.5 ? 0 : 0.3); // lands on 0 or 5
+    // The speed that runs out five turns and a bit later, with 0 under the pointer
+    const turn = Math.PI * 2;
+    const toZero = -Math.PI / 2 - SEGMENT_ANGLE / 2 - angleRef.current;
+    velocityRef.current = Math.sqrt(2 * FRICTION * (5 * turn + (toZero % turn + turn) % turn));
     lastTimeRef.current = 0;
     setSpinning(true);
     setLanded(false);
