@@ -6,8 +6,9 @@ const SEGMENTS = Array.from({ length: 21 }, (_, i) => i * 5); // 0, 5, 10... 100
 const SEGMENT_ANGLE = (Math.PI * 2) / SEGMENTS.length;
 const COLORS_A = ['#C41E3A', '#1A1A1A']; // casino red and black
 
+// the pointer is at the top of the wheel, a quarter turn back from where canvas angles start
 function getSegmentAtPointer(angle: number): number {
-  const pointerAngle = (-angle + Math.PI / 2 + Math.PI * 20) % (Math.PI * 2);
+  const pointerAngle = (-angle - Math.PI / 2 + Math.PI * 20) % (Math.PI * 2);
   const idx = Math.floor(pointerAngle / SEGMENT_ANGLE) % SEGMENTS.length;
   return SEGMENTS[idx];
 }
@@ -75,14 +76,16 @@ function drawWheel(ctx: CanvasRenderingContext2D, size: number, angle: number) {
   ctx.lineWidth = 4;
   ctx.stroke();
 
-  // Pointer triangle at top
+  // Pointer triangle at top, over the rim
   ctx.beginPath();
-  ctx.moveTo(cx, cy - radius - 12);
-  ctx.lineTo(cx - 8, cy - radius - 24);
-  ctx.lineTo(cx + 8, cy - radius - 24);
+  ctx.moveTo(cx, cy - radius + 10);
+  ctx.lineTo(cx - 9, cy - radius - 8);
+  ctx.lineTo(cx + 9, cy - radius - 8);
   ctx.closePath();
-  ctx.fillStyle = '#B8860B';
+  ctx.fillStyle = '#fff';
   ctx.fill();
+  ctx.strokeStyle = '#1A1A1A';
+  ctx.stroke();
 }
 
 export function RouletteSlider({ onVolumeChange }: SliderProps) {
