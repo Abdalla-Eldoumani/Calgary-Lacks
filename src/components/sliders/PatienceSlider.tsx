@@ -14,10 +14,9 @@ export function PatienceSlider({ volume, onVolumeChange }: SliderProps) {
   const directionRef = useRef<'up' | 'down'>('up');
   const rafRef = useRef(0);
   const lastTimeRef = useRef(0);
+  // unrounded, because one frame adds far less than the 0.1 we show
   const volumeRef = useRef(volume);
   const dragTimeRef = useRef(0);
-
-  volumeRef.current = volume;
 
   const tick = useCallback((timestamp: number) => {
     if (lastTimeRef.current === 0) {
@@ -29,8 +28,8 @@ export function PatienceSlider({ volume, onVolumeChange }: SliderProps) {
     // Rush mode is a lie — it's actually slower
     const speed = rushMode ? 0.05 : 0.1;
     const delta = directionRef.current === 'up' ? speed * dt : -speed * dt;
-    const next = Math.max(0, Math.min(100, volumeRef.current + delta));
-    onVolumeChange(Math.round(next * 10) / 10);
+    volumeRef.current = Math.max(0, Math.min(100, volumeRef.current + delta));
+    onVolumeChange(Math.round(volumeRef.current * 10) / 10);
 
     dragTimeRef.current += dt;
     setDragTime(dragTimeRef.current);
