@@ -64,6 +64,7 @@ function FakePopupManager() {
         left: '50%',
         transform: 'translateX(-50%)',
         width: '380px',
+        maxWidth: '94vw',
         backgroundColor: '#f0f0f0',
         border: '2px solid #333',
         boxShadow: '8px 8px 0 rgba(0,0,0,0.4)',
