@@ -42,15 +42,16 @@ export function GitWorkflowSlider({ onVolumeChange }: SliderProps) {
   const [, setComments] = useState<string[]>([]);
   const [ciStep, setCiStep] = useState(0);
   const timerRef = useRef(0);
-  const logEndRef = useRef<HTMLDivElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
 
   const addLog = useCallback((text: string, color = '#9CA3AF') => {
     setLog(prev => [...prev, { text, color }]);
   }, []);
 
-  // Auto-scroll log
+  // scroll the log only; scrollIntoView would pull the whole page here
   useEffect(() => {
-    logEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const log = logRef.current;
+    if (log) log.scrollTop = log.scrollHeight;
   }, [logEntries]);
 
   // Cleanup
@@ -165,6 +166,7 @@ export function GitWorkflowSlider({ onVolumeChange }: SliderProps) {
     >
       {/* Terminal log */}
       <div
+        ref={logRef}
         className="flex-1 overflow-y-auto pr-1"
         style={{ maxHeight: '180px', minHeight: '100px' }}
       >
@@ -173,7 +175,6 @@ export function GitWorkflowSlider({ onVolumeChange }: SliderProps) {
             {entry.text || '\u00A0'}
           </p>
         ))}
-        <div ref={logEndRef} />
         {waiting && (
           <span className="text-amber-400 animate-pulse">▋</span>
         )}
@@ -193,7 +194,6 @@ export function GitWorkflowSlider({ onVolumeChange }: SliderProps) {
               placeholder='fix(audio): set volume to 50'
               className="flex-1 bg-transparent outline-none text-green-300"
               style={{ border: 'none', fontFamily: 'inherit', fontSize: 'inherit' }}
-              autoFocus
             />
           </div>
         </div>
