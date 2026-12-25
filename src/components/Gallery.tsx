@@ -57,17 +57,14 @@ export function Gallery({ audioContext, setAudioVolume, isMuted, onToggleMute }:
     return () => clearTimeout(scrollTimerRef.current);
   }, []);
 
+  // The tone follows the active card, including the click that made it active and an unmute
+  useEffect(() => {
+    setAudioVolume(volumes[activeSlider] ?? 0);
+  }, [volumes, activeSlider, setAudioVolume]);
+
   const handleVolumeChange = useCallback((sliderId: string, volume: number) => {
     setVolumes(prev => ({ ...prev, [sliderId]: volume }));
-    if (sliderId === activeSlider) {
-      setAudioVolume(volume);
-    }
-  }, [activeSlider, setAudioVolume]);
-
-  const handleActivate = useCallback((sliderId: string) => {
-    setActiveSlider(sliderId);
-    setAudioVolume(volumes[sliderId] ?? 0);
-  }, [volumes, setAudioVolume]);
+  }, []);
 
   const activeConfig = SLIDER_REGISTRY.find(s => s.id === activeSlider);
 
@@ -159,7 +156,7 @@ export function Gallery({ audioContext, setAudioVolume, isMuted, onToggleMute }:
                 description={config.description}
                 volume={volumes[config.id]}
                 isActive={activeSlider === config.id}
-                onActivate={() => handleActivate(config.id)}
+                onActivate={() => setActiveSlider(config.id)}
               >
                 <SliderComponent
                   volume={volumes[config.id]}
